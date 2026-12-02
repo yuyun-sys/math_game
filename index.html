@@ -1,0 +1,1204 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0f1a0d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="format-detection" content="telephone=no">
+<title>高数打地鼠 · 微积分大作战</title>
+<style>
+  :root{
+    --grass:#3f7d3a;
+    --grass-hi:#5fa658;
+    --grass-lo:#264d24;
+    --soil:#5a3a22;
+    --soil-lo:#3a2415;
+    --gold:#ffcc4d;
+    --cream:#fdf6e3;
+    --ink:#12200f;
+    --ok:#7ee787;
+    --bad:#ff6b6b;
+    --card-bg:#fffdf5;
+  }
+
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;margin:0;padding:0}
+  body{
+    font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,-apple-system,sans-serif;
+    background:
+      radial-gradient(120% 80% at 50% -20%, #2d4a28 0%, #16240f 55%, #0b120a 100%);
+    color:var(--cream);
+    overflow:hidden;
+    user-select:none;
+    -webkit-user-select:none;
+    touch-action:manipulation;
+  }
+  sup,sub{font-size:.64em;position:relative;vertical-align:baseline}
+  sup{top:-.45em}
+  sub{bottom:-.24em}
+
+  .frac{
+    display:inline-flex;flex-direction:column;justify-content:center;align-items:center;
+    vertical-align:-0.42em;line-height:1.02;margin:0 .14em;font-size:.9em;
+  }
+  .frac .num,.frac .den{padding:0 .18em;white-space:nowrap}
+  .frac .den{border-top:1.6px solid currentColor}
+
+  /* ---------- 布局 ---------- */
+  .app{
+    position:fixed;inset:0;display:flex;flex-direction:column;
+    padding:calc(env(safe-area-inset-top) + 8px) 10px calc(env(safe-area-inset-bottom) + 8px);
+    max-width:640px;margin:0 auto;
+  }
+
+  /* ---------- HUD ---------- */
+  .hud{
+    display:flex;align-items:center;gap:8px;flex:0 0 auto;
+    padding:2px 2px 6px;
+  }
+  .stat{
+    display:flex;flex-direction:column;line-height:1.1;
+    padding:4px 10px;border-radius:10px;
+    background:rgba(255,255,255,.06);
+    border:1px solid rgba(255,255,255,.08);
+  }
+  .stat .k{font-size:10px;opacity:.55;letter-spacing:.08em}
+  .stat .v{font-size:17px;font-weight:800;font-variant-numeric:tabular-nums}
+  .stat.score .v{color:var(--gold)}
+  .stat.combo{transition:transform .12s}
+  .stat.combo.bump{transform:scale(1.16)}
+  .stat.combo .v{color:#8fe3ff}
+
+  .spacer{flex:1}
+
+  .lives{display:flex;gap:3px;font-size:15px;filter:drop-shadow(0 1px 2px #0008)}
+  .lives span{transition:opacity .25s, transform .25s}
+  .lives span.gone{opacity:.18;transform:scale(.75)}
+
+  .icon-btn{
+    width:34px;height:34px;flex:0 0 auto;border-radius:10px;border:1px solid rgba(255,255,255,.12);
+    background:rgba(255,255,255,.06);color:var(--cream);font-size:15px;line-height:1;
+    display:grid;place-items:center;cursor:pointer;transition:background .15s;
+  }
+  .icon-btn:active{background:rgba(255,255,255,.16)}
+
+  /* ---------- 时间条 ---------- */
+  .timebar{
+    height:5px;border-radius:99px;background:rgba(255,255,255,.08);
+    overflow:hidden;flex:0 0 auto;margin-bottom:8px;
+  }
+  .timebar i{
+    display:block;height:100%;width:100%;border-radius:99px;
+    background:linear-gradient(90deg,#7ee787,#ffcc4d);
+    transition:width .1s linear, background .3s;
+  }
+  .timebar.low i{background:linear-gradient(90deg,#ff9f43,#ff5252)}
+
+  /* ---------- 题目 ---------- */
+  .question{
+    flex:0 0 auto;
+    min-height:74px;
+    display:flex;align-items:center;justify-content:center;
+    padding:10px 14px;margin-bottom:10px;
+    border-radius:16px;
+    background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.04));
+    border:1px solid rgba(255,255,255,.10);
+    box-shadow:0 8px 24px -12px #000a, inset 0 1px 0 rgba(255,255,255,.10);
+    font-family:"Cambria Math","Times New Roman",Georgia,serif;
+    font-size:clamp(17px,5vw,26px);
+    line-height:1.35;text-align:center;
+    transition:opacity .18s;
+  }
+  .question.swap{opacity:.15}
+
+  /* ---------- 场地 ---------- */
+  .stage{
+    flex:1 1 auto;display:flex;align-items:center;justify-content:center;min-height:0;
+  }
+  .grid{
+    position:relative;
+    width:min(100%, 62vh, 520px);      /* 老浏览器兜底：不支持 dvh 时用 vh */
+    width:min(100%, 62dvh, 520px);
+    aspect-ratio:1/1;
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    grid-template-rows:repeat(3,1fr);
+    gap:2%;
+    padding:3%;
+    border-radius:24px;
+    background:
+      radial-gradient(90% 60% at 50% 0%, #4a8c43 0%, #2f5c2b 60%, #23421f 100%);
+    box-shadow:inset 0 2px 0 rgba(255,255,255,.12), 0 24px 60px -24px #000c;
+  }
+  .grid::after{
+    content:"";position:absolute;inset:0;border-radius:24px;pointer-events:none;
+    background:radial-gradient(60% 50% at 50% 45%, transparent 40%, rgba(0,0,0,.28) 100%);
+  }
+
+  .cell{position:relative;aspect-ratio:1/1}
+
+  .mole-box{
+    /* 向上留出空间放答案牌，只保留底部裁剪，形成“从洞里钻出”的效果 */
+    position:absolute;left:0;right:0;bottom:0;top:-44%;
+    overflow:hidden;border-radius:12px;
+    pointer-events:none;
+  }
+
+  .mole{
+    position:absolute;left:50%;bottom:0;width:84%;
+    transform:translate(-50%,104%);
+    transition:transform .17s cubic-bezier(.22,1.5,.4,1);
+    will-change:transform;
+    pointer-events:auto;
+    display:flex;flex-direction:column;align-items:center;
+  }
+  .mole.up{transform:translate(-50%,4%)}
+  .mole.hit{animation:hitShake .32s ease}
+  .mole.miss{animation:missShake .32s ease}
+
+  @keyframes hitShake{
+    0%{transform:translate(-50%,4%) scale(1)}
+    35%{transform:translate(-50%,-6%) scale(1.14)}
+    100%{transform:translate(-50%,4%) scale(1)}
+  }
+  @keyframes missShake{
+    0%,100%{transform:translate(-50%,4%) rotate(0)}
+    25%{transform:translate(-50%,4%) rotate(-9deg)}
+    75%{transform:translate(-50%,4%) rotate(9deg)}
+  }
+
+  /* 答案牌 */
+  .sign{
+    position:relative;z-index:2;
+    margin-bottom:-8px;
+    max-width:104%;
+    padding:3px 8px 4px;
+    border-radius:9px;
+    background:var(--card-bg);
+    color:#26200f;
+    border:2px solid #c9b98c;
+    box-shadow:0 3px 0 #a89870, 0 8px 14px -6px #000a;
+    font-family:"Cambria Math","Times New Roman",Georgia,serif;
+    font-size:clamp(12px,3.5vw,19px);
+    font-weight:600;
+    line-height:1.18;
+    text-align:center;
+    white-space:nowrap;
+  }
+  .sign .frac{font-size:.78em;vertical-align:-0.26em}
+  .sign.long{white-space:normal;font-size:clamp(10px,2.8vw,15px)}
+  .mole.ok .sign{background:#d6ffd9;border-color:#4bb35a;box-shadow:0 3px 0 #3d9448, 0 8px 18px -4px #4bb35a88}
+  .mole.bad .sign{background:#ffd9d9;border-color:#e05252;box-shadow:0 3px 0 #b83c3c, 0 8px 18px -4px #e0525288}
+
+  .mole-body{width:100%;height:auto;display:block;filter:drop-shadow(0 6px 8px #0006)}
+  .mole-body svg{width:100%;height:auto;display:block}
+
+  /* 洞 */
+  .hole{
+    position:absolute;left:7%;right:7%;bottom:-1%;height:15%;
+    border-radius:50%;
+    background:radial-gradient(50% 60% at 50% 35%, #1a0f07 0%, #2e1a0c 55%, #4a2c17 100%);
+    box-shadow:inset 0 3px 6px #000c, 0 2px 0 rgba(255,255,255,.10);
+    z-index:3;pointer-events:none;
+  }
+  .hole::before{
+    content:"";position:absolute;left:6%;right:6%;top:-3px;height:6px;border-radius:50%;
+    background:rgba(0,0,0,.35);filter:blur(2px);
+  }
+
+  .cell.flash-ok::after,
+  .cell.flash-bad::after{
+    content:"";position:absolute;inset:-6%;border-radius:16px;pointer-events:none;
+    animation:flash .45s ease-out forwards;z-index:4;
+  }
+  .cell.flash-ok::after{background:radial-gradient(circle,#7ee787aa 0%,transparent 70%)}
+  .cell.flash-bad::after{background:radial-gradient(circle,#ff6b6baa 0%,transparent 70%)}
+  @keyframes flash{0%{opacity:1;transform:scale(.6)}100%{opacity:0;transform:scale(1.35)}}
+
+  /* 飘分 */
+  .float{
+    position:absolute;left:50%;top:10%;z-index:9;pointer-events:none;
+    font-weight:900;font-size:clamp(14px,4vw,22px);
+    color:var(--gold);text-shadow:0 2px 0 #000a,0 0 14px #ffcc4d66;
+    animation:floatUp .8s ease-out forwards;white-space:nowrap;
+  }
+  .float.neg{color:#ff8080;text-shadow:0 2px 0 #000a,0 0 14px #ff000066}
+  @keyframes floatUp{
+    0%{opacity:0;transform:translate(-50%,10px) scale(.7)}
+    25%{opacity:1;transform:translate(-50%,-4px) scale(1.1)}
+    100%{opacity:0;transform:translate(-50%,-42px) scale(1)}
+  }
+
+  body.shake .app{animation:screenShake .3s ease}
+  @keyframes screenShake{
+    0%,100%{transform:translate(0,0)}
+    20%{transform:translate(-5px,3px)}
+    45%{transform:translate(4px,-3px)}
+    70%{transform:translate(-3px,-2px)}
+  }
+
+  /* ---------- 弹层 ---------- */
+  .overlay{
+    position:fixed;inset:0;z-index:30;
+    display:flex;align-items:center;justify-content:center;padding:20px;
+    background:rgba(6,10,5,.72);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+    opacity:0;pointer-events:none;transition:opacity .22s;
+  }
+  .overlay.show{opacity:1;pointer-events:auto}
+  .panel{
+    width:100%;max-width:380px;
+    padding:26px 22px 22px;border-radius:22px;text-align:center;
+    background:linear-gradient(180deg,#243a1f,#182712);
+    border:1px solid rgba(255,255,255,.12);
+    box-shadow:0 30px 70px -20px #000, inset 0 1px 0 rgba(255,255,255,.10);
+    transform:translateY(14px) scale(.97);transition:transform .25s cubic-bezier(.2,1.4,.4,1);
+  }
+  .overlay.show .panel{transform:translateY(0) scale(1)}
+
+  .title{
+    font-size:26px;font-weight:900;letter-spacing:.02em;margin:0 0 4px;
+    background:linear-gradient(180deg,#fff5cc,#ffcc4d 60%,#e0a02a);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    filter:drop-shadow(0 2px 0 #0006);
+  }
+  .subtitle{font-size:13px;opacity:.6;margin:0 0 18px}
+
+  .rules{
+    text-align:left;font-size:13px;line-height:1.9;opacity:.82;
+    margin:0 0 20px;padding:14px 16px;border-radius:14px;
+    background:rgba(0,0,0,.22);border:1px solid rgba(255,255,255,.06);
+  }
+  .rules b{color:var(--gold);font-weight:800}
+
+  .btn{
+    display:block;width:100%;padding:14px;border:none;border-radius:14px;
+    font-size:17px;font-weight:800;letter-spacing:.06em;cursor:pointer;
+    font-family:inherit;
+    background:linear-gradient(180deg,#ffd964,#f0a92c);
+    color:#3a2600;
+    box-shadow:0 5px 0 #b8791a, 0 12px 24px -10px #ffcc4d;
+    transition:transform .08s, box-shadow .08s;
+  }
+  .btn:active{transform:translateY(4px);box-shadow:0 1px 0 #b8791a}
+  .btn.ghost{
+    margin-top:10px;background:transparent;color:var(--cream);
+    box-shadow:none;border:1px solid rgba(255,255,255,.18);font-size:14px;padding:11px;
+  }
+  .btn.ghost:active{transform:none;background:rgba(255,255,255,.06)}
+
+  .big-score{
+    font-size:56px;font-weight:900;line-height:1;margin:6px 0 2px;
+    font-variant-numeric:tabular-nums;
+    background:linear-gradient(180deg,#fff,#ffcc4d 70%,#e0912a);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    filter:drop-shadow(0 3px 0 #0007);
+  }
+  .rank{
+    display:inline-block;margin:10px 0 16px;padding:6px 16px;border-radius:99px;
+    font-size:14px;font-weight:800;letter-spacing:.08em;
+    background:rgba(255,204,77,.14);color:var(--gold);
+    border:1px solid rgba(255,204,77,.35);
+  }
+  .endgrid{
+    display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 18px;
+  }
+  .endgrid div{
+    padding:10px 6px;border-radius:12px;background:rgba(0,0,0,.24);
+    border:1px solid rgba(255,255,255,.06);
+  }
+  .endgrid .k{display:block;font-size:10px;opacity:.5;letter-spacing:.1em;margin-bottom:3px}
+  .endgrid .v{display:block;font-size:19px;font-weight:800;font-variant-numeric:tabular-nums}
+
+  .toast{
+    position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 24px);
+    transform:translate(-50%,20px);z-index:40;
+    padding:9px 18px;border-radius:99px;font-size:13px;font-weight:600;
+    background:rgba(0,0,0,.8);border:1px solid rgba(255,255,255,.14);
+    opacity:0;transition:all .25s;pointer-events:none;
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+
+  @media (prefers-reduced-motion: reduce){
+    *{animation-duration:.01ms !important;transition-duration:.01ms !important}
+  }
+</style>
+</head>
+<body>
+
+<div class="app" id="app">
+  <header class="hud">
+    <div class="stat score"><span class="k">SCORE</span><span class="v" id="uiScore">0</span></div>
+    <div class="stat combo" id="uiComboBox"><span class="k">COMBO</span><span class="v" id="uiCombo">0</span></div>
+    <div class="spacer"></div>
+    <div class="lives" id="uiLives"></div>
+    <button class="icon-btn" id="btnSound" title="音效">🔊</button>
+    <button class="icon-btn" id="btnPause" title="暂停">⏸</button>
+  </header>
+
+  <div class="timebar" id="uiTimebar"><i id="uiTimeFill"></i></div>
+
+  <div class="question" id="uiQuestion">准备开始…</div>
+
+  <div class="stage">
+    <div class="grid" id="grid"></div>
+  </div>
+</div>
+
+<!-- 开始屏 -->
+<div class="overlay show" id="ovStart">
+  <div class="panel">
+    <h1 class="title">高数打地鼠</h1>
+    <p class="subtitle">CALCULUS WHACK-A-MOLE</p>
+    <div class="rules">
+      🎯 看题，敲掉写着<b>正确答案</b>的那只地鼠<br>
+      ⚡ 连续答对有 <b>连击加成</b>，分数翻着涨<br>
+      ❤️ 敲错扣一条命，共 3 条，60 秒一局<br>
+      🐹 地鼠溜得越来越快，手要稳
+    </div>
+    <button class="btn" id="btnStart">开始挑战</button>
+    <div class="subtitle" style="margin:14px 0 0;font-size:12px">最高分 <b id="uiBest" style="color:var(--gold)">0</b></div>
+  </div>
+</div>
+
+<!-- 暂停 -->
+<div class="overlay" id="ovPause">
+  <div class="panel">
+    <h1 class="title" style="font-size:22px">已暂停</h1>
+    <p class="subtitle">喘口气，地鼠等你回来</p>
+    <button class="btn" id="btnResume">继续</button>
+    <button class="btn ghost" id="btnQuit">结束本局</button>
+  </div>
+</div>
+
+<!-- 结算 -->
+<div class="overlay" id="ovEnd">
+  <div class="panel">
+    <h1 class="title" style="font-size:22px" id="endTitle">本局结束</h1>
+    <div class="big-score" id="endScore">0</div>
+    <div class="rank" id="endRank">再接再厉</div>
+    <div class="endgrid">
+      <div><span class="k">答对 / 答错</span><span class="v" id="endHit">0 / 0</span></div>
+      <div><span class="k">最高连击</span><span class="v" id="endCombo">0</span></div>
+    </div>
+    <button class="btn" id="btnAgain">再来一局</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<template id="moleTpl">
+  <div class="sign"><span></span></div>
+  <div class="mole-body">
+    <svg viewBox="0 0 120 118" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="26" cy="34" r="13" fill="#7a4b2e"/>
+      <circle cx="94" cy="34" r="13" fill="#7a4b2e"/>
+      <circle cx="26" cy="34" r="6.5" fill="#c98b62"/>
+      <circle cx="94" cy="34" r="6.5" fill="#c98b62"/>
+      <ellipse cx="60" cy="66" rx="45" ry="43" fill="#a8704a"/>
+      <ellipse cx="60" cy="80" rx="31" ry="25" fill="#efd3b2"/>
+      <circle cx="43" cy="56" r="7.5" fill="#241610"/>
+      <circle cx="77" cy="56" r="7.5" fill="#241610"/>
+      <circle cx="45.5" cy="53" r="2.6" fill="#fff"/>
+      <circle cx="79.5" cy="53" r="2.6" fill="#fff"/>
+      <ellipse cx="60" cy="73" rx="7.5" ry="5.5" fill="#3a2320"/>
+      <path d="M60 79v5" stroke="#3a2320" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+      <path d="M60 84q-8 6.5-13.5 .8M60 84q8 6.5 13.5 .8" stroke="#3a2320" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+      <rect x="53.6" y="86" width="5.4" height="8.5" rx="1.6" fill="#fff" stroke="#cbb9a0" stroke-width=".7"/>
+      <rect x="61" y="86" width="5.4" height="8.5" rx="1.6" fill="#fff" stroke="#cbb9a0" stroke-width=".7"/>
+      <ellipse cx="31" cy="72" rx="7" ry="4.5" fill="#e08a7a" opacity=".45"/>
+      <ellipse cx="89" cy="72" rx="7" ry="4.5" fill="#e08a7a" opacity=".45"/>
+    </svg>
+  </div>
+</template>
+
+<script>
+(function () {
+  "use strict";
+
+  /* =========================================================
+     1. 题库  (\frac{}{} 与 ^{} _{} 会被渲染成真正的公式)
+     ========================================================= */
+  const BANK = [
+    /* ---------- 基础 · 求导 ---------- */
+    { q: "\\frac{d}{dx}(x^{2}) = ?", a: "2x", w: ["x", "\\frac{x^{2}}{2}", "2"] },
+    { q: "\\frac{d}{dx}(sin x) = ?", a: "cos x", w: ["-cos x", "-sin x", "tan x"] },
+    { q: "\\frac{d}{dx}(e^{x}) = ?", a: "e^{x}", w: ["xe^{x-1}", "\\frac{1}{x}", "x e^{x}"] },
+    { q: "\\frac{d}{dx}(ln x) = ?", a: "\\frac{1}{x}", w: ["ln x", "x", "-\\frac{1}{x^{2}}"] },
+    { q: "\\frac{d}{dx}(\\sqrt{x}) = ?", a: "\\frac{1}{2\\sqrt{x}}", w: ["2\\sqrt{x}", "\\frac{1}{\\sqrt{x}}", "\\frac{\\sqrt{x}}{2}"] },
+    { q: "\\frac{d}{dx}(x ln x) = ?", a: "ln x + 1", w: ["ln x", "\\frac{1}{x}", "x + 1"] },
+    { q: "\\frac{d}{dx}(tan x) = ?", a: "sec^{2}x", w: ["csc^{2}x", "cos^{2}x", "sec x"] },
+    { q: "\\frac{d}{dx}(cos x) = ?", a: "-sin x", w: ["sin x", "-cos x", "sec x"] },
+
+    /* ---------- 基础 · 反三角与指数 ---------- */
+    { q: "\\frac{d}{dx}(arcsin x) = ?", a: "\\frac{1}{√(1-x^{2})}", w: ["-\\frac{1}{√(1-x^{2})}", "\\frac{1}{√(x^{2}-1)}", "\\frac{1}{1+x^{2}}"] },
+    { q: "\\frac{d}{dx}(arctan x) = ?", a: "\\frac{1}{1+x^{2}}", w: ["\\frac{1}{√(1-x^{2})}", "-\\frac{1}{1+x^{2}}", "\\frac{1}{1-x^{2}}"] },
+    { q: "\\frac{d}{dx}(2^{x}) = ?", a: "2^{x} ln2", w: ["2^{x}", "x·2^{x-1}", "\\frac{2^{x}}{ln2}"] },
+    { q: "\\frac{d}{dx}(\\frac{1}{x}) = ?", a: "-\\frac{1}{x^{2}}", w: ["\\frac{1}{x^{2}}", "-\\frac{1}{x}", "ln x"] },
+    { q: "\\frac{d}{dx}(x^{3}) = ?", a: "3x^{2}", w: ["x^{2}", "\\frac{x^{4}}{4}", "3x"] },
+
+    /* ---------- 基础 · 不定积分 ---------- */
+    { q: "∫ 2x dx = ?", a: "x^{2} + C", w: ["2 + C", "x^{2}", "2x^{2} + C"] },
+    { q: "∫ cos x dx = ?", a: "sin x + C", w: ["-sin x + C", "cos x + C", "tan x + C"] },
+    { q: "∫ e^{x} dx = ?", a: "e^{x} + C", w: ["x e^{x} + C", "e^{x}", "\\frac{e^{x}}{x} + C"] },
+    { q: "∫ \\frac{1}{x} dx = ?", a: "ln|x| + C", w: ["-\\frac{1}{x^{2}} + C", "ln x", "\\frac{x^{-1}}{-1} + C"] },
+    { q: "∫ sec^{2}x dx = ?", a: "tan x + C", w: ["cot x + C", "sec x + C", "sec x tan x + C"] },
+    { q: "∫ \\frac{1}{1+x^{2}} dx = ?", a: "arctan x + C", w: ["arcsin x + C", "ln(1+x^{2}) + C", "tan x + C"] },
+    { q: "∫ x e^{x} dx = ?", a: "(x-1)e^{x} + C", w: ["x e^{x} + C", "(x+1)e^{x} + C", "e^{x} + C"] },
+
+    /* ---------- 基础 · 积分补充 ---------- */
+    { q: "∫ sin x dx = ?", a: "-cos x + C", w: ["cos x + C", "-sin x + C", "sec x + C"] },
+    { q: "∫ x^{2} dx = ?", a: "\\frac{x^{3}}{3} + C", w: ["2x + C", "x^{3} + C", "\\frac{x^{2}}{2} + C"] },
+    { q: "∫ \\frac{1}{√(1-x^{2})} dx = ?", a: "arcsin x + C", w: ["arccos x + C", "arctan x + C", "\\frac{1}{1+x^{2}} + C"] },
+    { q: "∫ 2^{x} dx = ?", a: "\\frac{2^{x}}{ln2} + C", w: ["2^{x} ln2 + C", "2^{x} + C", "\\frac{2^{x+1}}{x+1} + C"] },
+
+    /* ---------- 基础 · 定积分 ---------- */
+    { q: "∫_{0}^{1} x dx = ?", a: "\\frac{1}{2}", w: ["1", "0", "2"] },
+    { q: "∫_{-1}^{1} x^{3} dx = ?", a: "0", w: ["2", "\\frac{1}{2}", "-2"] },
+    { q: "∫_{0}^{π/2} cos x dx = ?", a: "1", w: ["0", "\\frac{π}{2}", "2"] },
+    { q: "∫_{1}^{e} \\frac{1}{x} dx = ?", a: "1", w: ["e", "e-1", "\\frac{1}{e}"] },
+    { q: "∫_{0}^{π} sin x dx = ?", a: "2", w: ["0", "1", "π"] },
+    { q: "∫_{-1}^{1} x^{2} dx = ?", a: "\\frac{2}{3}", w: ["0", "\\frac{1}{3}", "2"] },
+    { q: "∫_{0}^{1} e^{x} dx = ?", a: "e-1", w: ["e", "1", "e+1"] },
+
+    /* ---------- 基础 · 极限 ---------- */
+    { q: "lim_{x→0} \\frac{sin x}{x} = ?", a: "1", w: ["0", "∞", "不存在"] },
+    { q: "lim_{x→∞} (1 + \\frac{1}{x})^{x} = ?", a: "e", w: ["1", "0", "∞"] },
+    { q: "lim_{x→0} \\frac{1 - cos x}{x^{2}} = ?", a: "\\frac{1}{2}", w: ["1", "0", "2"] },
+    { q: "lim_{x→∞} \\frac{2x^{2}+1}{x^{2}-3} = ?", a: "2", w: ["1", "0", "∞"] },
+
+    /* ---------- 基础 · 级数与反三角函数值 ---------- */
+    { q: "e^{x} 的麦克劳林级数是？", a: "Σ \\frac{x^{n}}{n!}", w: ["Σ x^{n}", "Σ \\frac{(-1)^{n}x^{n}}{n!}", "Σ \\frac{1}{n!}"] },
+    { q: "arcsin(\\frac{1}{2}) = ?", a: "\\frac{π}{6}", w: ["\\frac{π}{3}", "\\frac{π}{4}", "\\frac{π}{2}"] },
+    { q: "arctan(1) = ?", a: "\\frac{π}{4}", w: ["\\frac{π}{6}", "\\frac{π}{3}", "1"] },
+
+    /* ---------- 基础 · 概念判断 ---------- */
+    { q: "f′(x_{0}) 的几何意义是？", a: "切线斜率", w: ["割线斜率", "曲率", "积分值"] },
+    { q: "∫_{a}^{b} f(x)dx 的几何意义是？", a: "曲边梯形面积", w: ["切线斜率", "弧长", "曲率"] },
+    { q: "f(x)=x^{2} 在 x=0 处是？", a: "极小值点", w: ["极大值点", "拐点", "不可导点"] },
+    { q: "若 f′(x)=0 且 f″(x)>0，则 x 是？", a: "极小值点", w: ["极大值点", "拐点", "零点"] },
+    { q: "「∫_{-1}^{1} x^{3} dx = 0」这个说法？", a: "正确", w: ["错误", "仅当被积函数为偶函数", "无法判断"] },
+    { q: "「若 f′(x_{0})=0，则 x_{0} 一定是极值点」这个说法？", a: "错误", w: ["正确", "仅当 f″>0 时正确", "无法判断"] },
+
+    /* =========================================================
+       进阶题库（lv 2）—— 第 17 题之后才会出现
+       ========================================================= */
+
+    /* ---------- 进阶 · 复合求导 ---------- */
+    { q: "\\frac{d}{dx}(sin(x^{2})) = ?", a: "2x cos(x^{2})", w: ["cos(x^{2})", "2x sin(x^{2})", "-2x sin(x^{2})"], lv: 2 },
+    { q: "\\frac{d}{dx}(e^{2x}) = ?", a: "2e^{2x}", w: ["e^{2x}", "2x e^{2x}", "\\frac{e^{2x}}{2}"], lv: 2 },
+    { q: "\\frac{d}{dx}(ln(cos x)) = ?", a: "-tan x", w: ["tan x", "-cot x", "sec x"], lv: 2 },
+    { q: "\\frac{d}{dx}(x^{x}) = ?", a: "x^{x}(ln x + 1)", w: ["x·x^{x-1}", "x^{x}", "x^{x} ln x"], lv: 2 },
+    { q: "\\frac{d}{dx}(arctan(2x)) = ?", a: "\\frac{2}{1+4x^{2}}", w: ["\\frac{1}{1+4x^{2}}", "\\frac{2}{1+2x^{2}}", "\\frac{2}{1+x^{2}}"], lv: 2 },
+    { q: "\\frac{d^{2}}{dx^{2}}(sin x) = ?", a: "-sin x", w: ["sin x", "-cos x", "cos x"], lv: 2 },
+    { q: "\\frac{d}{dx}(√(1+x^{2})) = ?", a: "\\frac{x}{√(1+x^{2})}", w: ["\\frac{1}{√(1+x^{2})}", "\\frac{2x}{√(1+x^{2})}", "\\frac{√(1+x^{2})}{x}"], lv: 2 },
+
+    /* ---------- 进阶 · 积分技巧 ---------- */
+    { q: "∫ ln x dx = ?", a: "x ln x - x + C", w: ["x ln x + C", "ln x + C", "\\frac{x^{2} ln x}{2} + C"], lv: 2 },
+    { q: "∫ x sin x dx = ?", a: "-x cos x + sin x + C", w: ["x cos x - sin x + C", "-x sin x + cos x + C", "x sin x + cos x + C"], lv: 2 },
+    { q: "∫ tan x dx = ?", a: "-ln|cos x| + C", w: ["ln|cos x| + C", "-ln|sin x| + C", "ln|sec x| + C"], lv: 2 },
+    { q: "∫_{0}^{1} x e^{x} dx = ?", a: "1", w: ["e", "e-1", "e+1"], lv: 2 },
+    { q: "∫_{0}^{π} sin^{2}x dx = ?", a: "\\frac{π}{2}", w: ["π", "0", "\\frac{π}{4}"], lv: 2 },
+    { q: "∫ e^{2x} dx = ?", a: "\\frac{e^{2x}}{2} + C", w: ["2e^{2x} + C", "e^{2x} + C", "\\frac{e^{2x}}{ln2} + C"], lv: 2 },
+    { q: "∫_{0}^{∞} e^{-x} dx = ?", a: "1", w: ["0", "∞", "e"], lv: 2 },
+    { q: "∫_{0}^{1} \\frac{1}{√x} dx = ?", a: "2", w: ["1", "\\frac{1}{2}", "发散"], lv: 2 },
+
+    /* ---------- 进阶 · 泰勒展开 ---------- */
+    { q: "sin x 泰勒展开的前两项是？", a: "x - x^{3}/6", w: ["x + x^{3}/6", "x - x^{2}/2", "x - x^{3}/3"], lv: 2 },
+    { q: "cos x 泰勒展开的前三项是？", a: "1 - x^{2}/2 + x^{4}/24", w: ["1 + x^{2}/2 + x^{4}/24", "1 - x^{2}/2", "1 - x + x^{2}/2"], lv: 2 },
+    { q: "ln(1+x) 展开式的前三项是？", a: "x - x^{2}/2 + x^{3}/3", w: ["x + x^{2}/2 + x^{3}/3", "x - x^{2} + x^{3}", "x - x^{2}/2 - x^{3}/3"], lv: 2 },
+    { q: "\\frac{1}{1-x} 展开式的前三项是？", a: "1 + x + x^{2}", w: ["1 - x + x^{2}", "1 + x + x^{2}/2", "x + x^{2} + x^{3}"], lv: 2 },
+
+    /* ---------- 进阶 · 极限与概念 ---------- */
+    { q: "lim_{x→0} \\frac{e^{x}-1}{x} = ?", a: "1", w: ["0", "e", "∞"], lv: 2 },
+    { q: "lim_{x→0} \\frac{ln(1+x)}{x} = ?", a: "1", w: ["0", "e", "\\frac{1}{2}"], lv: 2 },
+    { q: "lim_{x→0} \\frac{tan x - sin x}{x^{3}} = ?", a: "\\frac{1}{2}", w: ["1", "0", "\\frac{1}{6}"], lv: 2 },
+    { q: "若 f″(x_{0})=0，则 x_{0} 是？", a: "不一定是拐点", w: ["一定是拐点", "一定是极值点", "一定不可导"], lv: 2 },
+    { q: "若 f′(x) 在 x_{0} 两侧异号，则 x_{0} 是？", a: "极值点", w: ["拐点", "零点", "不可导点"], lv: 2 }
+  ];
+
+  /* =========================================================
+     2. 数学公式渲染器
+     ========================================================= */
+  function renderMath(src) {
+    let i = 0;
+    const s = String(src);
+
+    function parseUntil(stop) {
+      let out = "";
+      while (i < s.length && s[i] !== stop) {
+        const c = s[i];
+
+        if (c === "\\") {
+          const m = /^\\([a-zA-Z]+)/.exec(s.slice(i));
+          if (m) {
+            const cmd = m[1];
+            i += m[0].length;
+            if (cmd === "frac") {
+              const a = readGroup();
+              const b = readGroup();
+              out += '<span class="frac"><span class="num">' + a +
+                     '</span><span class="den">' + b + "</span></span>";
+            } else if (cmd === "sqrt") {
+              out += "√" + readGroup();
+            } else {
+              out += m[0];
+            }
+            continue;
+          }
+          out += c; i++; continue;
+        }
+
+        if (c === "{") { i++; continue; }
+        if (c === "}") { i++; continue; }
+
+        if (c === "^" || c === "_") {
+          i++;
+          let arg;
+          if (s[i] === "{") arg = readGroup();
+          else { arg = s[i] || ""; i++; }
+          out += c === "^" ? "<sup>" + arg + "</sup>" : "<sub>" + arg + "</sub>";
+          continue;
+        }
+
+        out += c; i++;
+      }
+      return out;
+    }
+
+    function readGroup() {
+      if (s[i] !== "{") return "";
+      i++;
+      const out = parseUntil("}");
+      if (s[i] === "}") i++;
+      return out;
+    }
+
+    return parseUntil(null);
+  }
+
+  /* =========================================================
+     3. 小工具
+     ========================================================= */
+  const $ = (id) => document.getElementById(id);
+  const rand = (n) => Math.floor(Math.random() * n);
+  function shuffle(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = rand(i + 1);
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+  const plain = (str) => String(str).replace(/\\frac/g, "").replace(/[\\{}^_]/g, "");
+
+  /* =========================================================
+     4. 音效
+     ========================================================= */
+  const Sound = {
+    on: true,
+    ctx: null,
+    master: null,
+
+    init() {
+      if (!this.ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        this.ctx = new AC();
+        this.master = this.ctx.createGain();
+        this.master.gain.value = 0.85;
+        this.master.connect(this.ctx.destination);
+      }
+      if (this.ctx.state === "suspended") this.ctx.resume();
+    },
+
+    /* 单个音：极快起音 + 指数衰减，出来就是「脆」的 */
+    tone(freq, dur, type, vol, slideTo, delay, detune) {
+      if (!this.on) return;
+      this.init();
+      if (!this.ctx) return;
+      const t0 = this.ctx.currentTime + (delay || 0);
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = type || "sine";
+      if (detune) osc.detune.value = detune;
+      osc.frequency.setValueAtTime(freq, t0);
+      if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
+      gain.gain.setValueAtTime(0.0001, t0);
+      gain.gain.exponentialRampToValueAtTime(vol || 0.15, t0 + 0.008);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      osc.connect(gain);
+      gain.connect(this.master);
+      osc.start(t0);
+      osc.stop(t0 + dur + 0.02);
+    },
+
+    /* 白噪声爆破：给「啪」「啵」加一层质感，纯正弦会很塑料 */
+    noise(dur, vol, delay, hp) {
+      if (!this.on) return;
+      this.init();
+      if (!this.ctx) return;
+      const t0 = this.ctx.currentTime + (delay || 0);
+      const len = Math.max(1, Math.floor(this.ctx.sampleRate * dur));
+      const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) {
+        data[i] = (Math.random() * 2 - 1) * (1 - i / len);
+      }
+      const src = this.ctx.createBufferSource();
+      src.buffer = buf;
+      const hpFilter = this.ctx.createBiquadFilter();
+      hpFilter.type = "highpass";
+      hpFilter.frequency.value = hp || 800;
+      const g = this.ctx.createGain();
+      g.gain.value = vol || 0.1;
+      src.connect(hpFilter);
+      hpFilter.connect(g);
+      g.connect(this.master);
+      src.start(t0);
+    },
+
+    /* 地鼠冒头：短促上滑的「啵」 */
+    pop() {
+      this.tone(480, 0.07, "sine", 0.09, 900);
+      this.noise(0.03, 0.035, 0, 2200);
+    },
+
+    /* 答对：音高随连击爬升，越打越爽 */
+    correct(combo) {
+      const n = Math.min(Math.max(combo || 1, 1), 12);
+      const base = 523.25 * Math.pow(2, (n - 1) / 24);  // 每连击升半个半音
+      this.tone(base, 0.08, "triangle", 0.16);
+      this.tone(base * 1.5, 0.13, "triangle", 0.12, null, 0.05);
+      this.tone(base * 2, 0.05, "sine", 0.055, null, 0.015);  // 高频「叮」
+      this.noise(0.02, 0.03, 0, 3000);
+    },
+
+    /* 连击里程碑：四音琶音 */
+    comboUp() {
+      const root = 659.25;
+      [0, 4, 7, 12].forEach((semi, k) => {
+        this.tone(root * Math.pow(2, semi / 12), 0.12, "triangle", 0.1, null, k * 0.06);
+      });
+    },
+
+    wrong() {
+      this.tone(220, 0.26, "sawtooth", 0.13, 70);
+      this.noise(0.14, 0.05, 0, 400);
+    },
+
+    over() {
+      [523.25, 440, 349.23, 261.63].forEach((f, k) => {
+        this.tone(f, 0.3, "triangle", 0.14, null, k * 0.13);
+      });
+    }
+  };
+
+  /* =========================================================
+     5. 游戏常量与状态
+     ========================================================= */
+  const HOLES = 9;
+  const TOTAL_TIME = 90;
+  const LIVES_MAX = 3;
+  const HARD_AFTER = 16;      // 答对这么多题之后，才开始穿插进阶题
+  const UP_MS_MAX = 4600;     // 初始地鼠停留
+  const UP_MS_MIN = 2500;     // 最快停留
+  const RESPAWN_MS = 620;     // 缩回后再次冒头
+  const NEXT_MS = 520;        // 答对后换下一题
+
+  const G = {
+    state: "idle",       // idle | playing | paused | over
+    score: 0,
+    combo: 0,
+    maxCombo: 0,
+    lives: LIVES_MAX,
+    solved: 0,
+    missed: 0,
+    timeLeft: TOTAL_TIME,
+    seen: [],            // 已答对过的题号，跨局记忆
+    lastIdx: -1,         // 上一题题号，避免紧接着重复
+    current: null,
+    moles: [],           // [{cellIndex, text, ok, el, up}]
+    spawnToken: 0,       // 出题代号：每次铺地鼠自增，用于作废上一轮的残留定时器
+    timers: [],
+    upTimer: null,
+    pending: null,       // 'next' | 'respawn' —— 恢复游戏时需要补的动作
+    rafId: null,
+    lastTs: 0,
+    locked: false        // 结算/暂停时忽略输入
+  };
+
+  const el = {
+    grid: $("grid"),
+    question: $("uiQuestion"),
+    score: $("uiScore"),
+    combo: $("uiCombo"),
+    comboBox: $("uiComboBox"),
+    lives: $("uiLives"),
+    timebar: $("uiTimebar"),
+    timeFill: $("uiTimeFill"),
+    best: $("uiBest"),
+    tpl: $("moleTpl")
+  };
+
+  /* =========================================================
+     6. 构建舞台
+     ========================================================= */
+  const cells = [];
+  for (let k = 0; k < HOLES; k++) {
+    const cell = document.createElement("div");
+    cell.className = "cell";
+
+    const box = document.createElement("div");
+    box.className = "mole-box";
+
+    const mole = document.createElement("div");
+    mole.className = "mole";
+    mole.appendChild(el.tpl.content.cloneNode(true));
+
+    const hole = document.createElement("div");
+    hole.className = "hole";
+
+    box.appendChild(mole);
+    cell.appendChild(box);
+    cell.appendChild(hole);
+    el.grid.appendChild(cell);
+    cells.push({ root: cell, mole: mole, sign: mole.querySelector(".sign"), signText: mole.querySelector(".sign span") });
+  }
+
+  function resetCells() {
+    cells.forEach((c) => {
+      c.mole.className = "mole";
+      c.sign.className = "sign";
+      c.signText.textContent = "";
+      c.root.className = "cell";
+    });
+  }
+
+  /* =========================================================
+     7. HUD
+     ========================================================= */
+  function paintHUD() {
+    el.score.textContent = G.score;
+    el.combo.textContent = G.combo;
+
+    // 爱心重建代价高，只在数量变化时重绘
+    if (G._paintedLives !== G.lives) {
+      G._paintedLives = G.lives;
+      let html = "";
+      for (let k = 0; k < LIVES_MAX; k++) {
+        html += '<span class="' + (k < G.lives ? "" : "gone") + '">❤️</span>';
+      }
+      el.lives.innerHTML = html;
+    }
+
+    const pct = Math.max(0, G.timeLeft / TOTAL_TIME) * 100;
+    el.timeFill.style.width = pct + "%";
+    el.timebar.classList.toggle("low", G.timeLeft <= 15);
+  }
+
+  function floatText(cellIndex, text, negative) {
+    const node = document.createElement("div");
+    node.className = "float" + (negative ? " neg" : "");
+    node.textContent = text;
+    cells[cellIndex].root.appendChild(node);
+    setTimeout(() => node.remove(), 850);
+  }
+
+  let toastTimer = null;
+  function toast(msg) {
+    const t = $("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove("show"), 1600);
+  }
+
+  /* =========================================================
+     8. 出题与地鼠
+     ========================================================= */
+  const later = (fn, ms) => { const id = setTimeout(fn, ms); G.timers.push(id); return id; };
+
+  function clearTimers() {
+    G.timers.forEach(clearTimeout);
+    G.timers.length = 0;
+  }
+
+  const SEEN_KEY = "mathMoleSeen";
+
+  function loadSeen() {
+    try {
+      const raw = localStorage.getItem(SEEN_KEY);
+      const arr = raw ? JSON.parse(raw) : [];
+      return Array.isArray(arr)
+        ? arr.filter((n) => Number.isInteger(n) && n >= 0 && n < BANK.length)
+        : [];
+    } catch (e) { return []; }
+  }
+
+  function saveSeen() {
+    try { localStorage.setItem(SEEN_KEY, JSON.stringify(G.seen)); } catch (e) { /* ignore */ }
+  }
+
+  function drawQuestion() {
+    const allowHard = G.solved >= HARD_AFTER;
+
+    // 候选池：优先没答对过的题；未到第 17 题时排除进阶题
+    function buildPool(onlyNew, hard) {
+      const p = [];
+      for (let i = 0; i < BANK.length; i++) {
+        if (onlyNew && G.seen.indexOf(i) !== -1) continue;
+        if (!hard && (BANK[i].lv || 1) >= 2) continue;
+        p.push(i);
+      }
+      return p;
+    }
+
+    let pool = buildPool(true, allowHard);
+
+    // 兜底：基础题提前答完了，就在已答过的基础题里复习，绝不放进阶题
+    if (pool.length === 0 && !allowHard) pool = buildPool(false, false);
+
+    // 兜底：全题库都答过了，重置记忆重来
+    if (pool.length === 0) {
+      G.seen = [];
+      saveSeen();
+      pool = buildPool(true, allowHard);
+    }
+
+    let idx = pool[Math.floor(Math.random() * pool.length)];
+    // 避免和上一题紧挨着重复
+    if (pool.length > 1 && idx === G.lastIdx) {
+      idx = pool[(pool.indexOf(idx) + 1) % pool.length];
+    }
+
+    G.lastIdx = idx;
+    const item = BANK[idx];
+    G.current = { q: item.q, answer: item.a, wrong: item.w, idx: idx, lv: item.lv || 1 };
+  }
+
+  function upDuration() {
+    const t = Math.max(0, Math.min(1, G.solved / 22));
+    return Math.round(UP_MS_MAX - (UP_MS_MAX - UP_MS_MIN) * t);
+  }
+
+  function spawnMoles() {
+    if (G.state !== "playing" || !G.current) return;
+    const token = ++G.spawnToken;   // 新一轮代号，旧定时器据此失效
+    resetCells();
+    G.moles.forEach((m) => { m.up = false; });
+    G.moles = [];
+
+    const options = shuffle([G.current.answer].concat(G.current.wrong));
+    const holeIdx = shuffle([...Array(HOLES).keys()]).slice(0, options.length);
+
+    options.forEach((text, k) => {
+      const h = holeIdx[k];
+      const c = cells[h];
+      c.sign.classList.toggle("long", plain(text).length > 7);
+      c.signText.innerHTML = renderMath(text);
+      G.moles.push({ cellIndex: h, text: text, ok: text === G.current.answer, el: c, up: false });
+    });
+
+    // 错开一点冒头，更有此起彼伏的感觉
+    G.moles.forEach((m, k) => {
+      later(() => {
+        if (G.state !== "playing" || token !== G.spawnToken) return;
+        m.el.mole.classList.add("up");
+        m.up = true;
+        if (k === 0) Sound.pop();
+      }, k * 55);
+    });
+
+    G.upTimer = later(() => {
+      // 代号不符说明这是上一轮遗留的定时器，必须丢弃
+      if (G.state !== "playing" || token !== G.spawnToken) return;
+      hideMoles();
+      schedule("respawn", RESPAWN_MS);
+    }, upDuration());
+  }
+
+  function hideMoles() {
+    G.moles.forEach((m) => {
+      m.el.mole.classList.remove("up");
+      m.up = false;
+    });
+  }
+
+  function newRound() {
+    if (G.state !== "playing") return;
+    G.locked = false;
+    drawQuestion();
+    el.question.classList.add("swap");
+    later(() => {
+      if (G.state !== "playing" || !G.current) return;
+      el.question.innerHTML = renderMath(G.current.q);
+      el.question.classList.remove("swap");
+    }, 110);
+    later(spawnMoles, 190);
+  }
+
+  function runPending() {
+    const action = G.pending;
+    G.pending = null;
+    if (action === "next") newRound();
+    else if (action === "respawn") { hideMoles(); G.locked = false; spawnMoles(); }
+  }
+
+  function schedule(action, ms) {
+    G.pending = action;
+    later(() => {
+      if (G.state !== "playing") return;  // 暂停/结束时保留 pending，恢复后补上
+      runPending();
+    }, ms);
+  }
+
+  /* =========================================================
+     9. 判定
+     ========================================================= */
+  function onHit(mole) {
+    if (G.state !== "playing" || G.locked || !mole.up) return;
+
+    if (mole.ok) {
+      /* ---- 答对 ---- */
+      G.locked = true;
+      G.solved++;
+      G.combo++;
+      G.maxCombo = Math.max(G.maxCombo, G.combo);
+
+      // 记入“已答对”，后续出题优先避开
+      if (G.current && G.current.idx >= 0 && G.seen.indexOf(G.current.idx) === -1) {
+        G.seen.push(G.current.idx);
+        saveSeen();
+      }
+
+      const gain = 100 + Math.min(G.combo - 1, 9) * 25;
+      G.score += gain;
+
+      mole.el.mole.classList.add("up", "ok", "hit");
+      mole.el.root.classList.add("flash-ok");
+      floatText(mole.cellIndex, "+" + gain, false);
+
+      if (G.combo >= 3) {
+        el.comboBox.classList.add("bump");
+        later(() => el.comboBox.classList.remove("bump"), 150);
+      }
+      // 连击里程碑来一段琶音，节奏感更强
+      if (G.combo === 3 || G.combo === 6 || G.combo === 10 || G.combo === 15) {
+        Sound.comboUp();
+      }
+
+      Sound.correct(G.combo);
+      paintHUD();
+
+      const okToken = G.spawnToken;
+      later(() => {
+        if (okToken !== G.spawnToken) return;   // 已经换题了，别误伤新地鼠
+        hideMoles();
+      }, 240);
+      schedule("next", NEXT_MS);
+    } else {
+      /* ---- 答错 ---- */
+      G.locked = true;
+      G.combo = 0;
+      G.missed++;
+      G.lives--;
+
+      mole.el.mole.classList.add("bad", "miss");
+      mole.el.root.classList.add("flash-bad");
+      floatText(mole.cellIndex, "✗", true);
+
+      Sound.wrong();
+      document.body.classList.add("shake");
+      later(() => document.body.classList.remove("shake"), 320);
+      if (navigator.vibrate) navigator.vibrate(60);
+
+      paintHUD();
+
+      if (G.lives <= 0) {
+        later(() => endGame("life"), 420);
+        return;
+      }
+
+      const badToken = G.spawnToken;
+      later(() => {
+        if (badToken !== G.spawnToken) return;
+        hideMoles();
+      }, 380);
+      schedule("respawn", 820);
+    }
+  }
+
+  el.grid.addEventListener("pointerdown", (ev) => {
+    const moleEl = ev.target.closest(".mole");
+    if (!moleEl) return;
+    const idx = cells.findIndex((c) => c.mole === moleEl);
+    if (idx < 0) return;
+    const mole = G.moles.find((m) => m.cellIndex === idx);
+    if (mole) {
+      ev.preventDefault();
+      onHit(mole);
+    }
+  }, { passive: false });
+
+  /* =========================================================
+     10. 计时
+     ========================================================= */
+  function tick(ts) {
+    if (G.state !== "playing") return;
+    if (!G.lastTs) G.lastTs = ts;
+    const dt = (ts - G.lastTs) / 1000;
+    G.lastTs = ts;
+
+    G.timeLeft = Math.max(0, G.timeLeft - dt);
+    paintHUD();
+
+    if (G.timeLeft <= 0) {
+      endGame("time");
+      return;
+    }
+    G.rafId = requestAnimationFrame(tick);
+  }
+
+  /* =========================================================
+     11. 流程控制
+     ========================================================= */
+  function showOverlay(id, show) {
+    $(id).classList.toggle("show", show);
+  }
+
+  // 部分浏览器隐私模式下 localStorage 会抛异常
+  function bestScore() {
+    try { return Number(localStorage.getItem("mathMoleBest") || 0) || 0; }
+    catch (e) { return 0; }
+  }
+  function saveBest(v) {
+    try { localStorage.setItem("mathMoleBest", String(v)); } catch (e) { /* ignore */ }
+  }
+
+  function startGame() {
+    Sound.init();
+    clearTimers();
+    cancelAnimationFrame(G.rafId);
+    G.state = "playing";
+    G.score = 0; G.combo = 0; G.maxCombo = 0;
+    G.lives = LIVES_MAX; G.solved = 0; G.missed = 0;
+    G.timeLeft = TOTAL_TIME;
+    G.current = null;
+    G.moles = [];
+    G.pending = null;
+    G.locked = false;
+    G.lastTs = 0;
+    resetCells();
+
+    el.question.innerHTML = "准备…";
+    paintHUD();
+    showOverlay("ovStart", false);
+    showOverlay("ovEnd", false);
+    showOverlay("ovPause", false);
+
+    later(newRound, 260);
+    G.rafId = requestAnimationFrame(tick);
+    updateAutoPause();
+  }
+
+  function pauseGame() {
+    if (G.state !== "playing") return;
+    G.state = "paused";
+    G.locked = true;
+    clearTimers();               // 保留 G.pending，恢复时补上
+    cancelAnimationFrame(G.rafId);
+    hideMoles();
+    showOverlay("ovPause", true);
+  }
+
+  function resumeGame() {
+    if (G.state !== "paused") return;
+    showOverlay("ovPause", false);
+    G.state = "playing";
+    G.locked = false;
+    G.lastTs = 0;
+    const pending = G.pending;
+    G.pending = null;
+    if (pending === "next") newRound();
+    else spawnMoles();
+    G.rafId = requestAnimationFrame(tick);
+  }
+
+  function endGame(reason) {
+    if (G.state === "over") return;
+    G.state = "over";
+    G.locked = true;
+    clearTimers();
+    cancelAnimationFrame(G.rafId);
+    hideMoles();
+    Sound.over();
+
+    const best = bestScore();
+    const isNew = G.score > best;
+    if (isNew) saveBest(G.score);
+    el.best.textContent = Math.max(best, G.score);
+
+    $("endScore").textContent = G.score;
+    $("endHit").textContent = G.solved + " / " + G.missed;
+    $("endCombo").textContent = G.maxCombo;
+    $("endTitle").textContent = reason === "time" ? "时间到！" : "生命耗尽";
+
+    let rank = "再接再厉";
+    if (G.score >= 3200) rank = "🏆 高数战神";
+    else if (G.score >= 2300) rank = "🥇 积分小能手";
+    else if (G.score >= 1400) rank = "🥈 微分入门";
+    else if (G.score >= 650) rank = "🥉 刚热身完";
+    $("endRank").textContent = rank + (isNew ? " · 新纪录" : "");
+
+    setTimeout(() => showOverlay("ovEnd", true), 420);
+  }
+
+  function updateAutoPause() {
+    // 页面切走时自动暂停（只挂一次）
+    if (updateAutoPause.done) return;
+    updateAutoPause.done = true;
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden && G.state === "playing") pauseGame();
+    });
+  }
+
+  /* =========================================================
+     12. 事件绑定
+     ========================================================= */
+  $("btnStart").addEventListener("click", startGame);
+  $("btnAgain").addEventListener("click", startGame);
+  $("btnResume").addEventListener("click", resumeGame);
+  $("btnPause").addEventListener("click", () => {
+    if (G.state === "playing") pauseGame();
+    else if (G.state === "paused") resumeGame();
+  });
+  $("btnQuit").addEventListener("click", () => {
+    showOverlay("ovPause", false);
+    endGame("quit");
+  });
+  $("btnSound").addEventListener("click", (e) => {
+    Sound.on = !Sound.on;
+    e.currentTarget.textContent = Sound.on ? "🔊" : "🔇";
+    if (Sound.on) { Sound.init(); Sound.pop(); }
+  });
+
+  document.addEventListener("contextmenu", (e) => e.preventDefault());
+  document.addEventListener("gesturestart", (e) => e.preventDefault());
+
+  /* =========================================================
+     13. 启动
+     ========================================================= */
+  G.seen = loadSeen();          // 恢复“已答对”记忆，减少跨局重复
+  el.best.textContent = bestScore();
+  paintHUD();
+  el.question.innerHTML = "点击「开始挑战」";
+
+  // 演示 / 截图用：地址栏带 ?demo 时直接开局
+  if (/[?&]demo\b/.test(location.search)) {
+    setTimeout(startGame, 150);
+  }
+})();
+</script>
+</body>
+</html>
